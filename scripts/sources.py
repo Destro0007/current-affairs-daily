@@ -90,7 +90,7 @@ SECTION_CAT = {"Economy": "economy", "Science": "science", "Sports": "sports", "
                "Health": "health", "Culture": "awards", "Diplomacy": "intl"}
 INDIA = re.compile(r"\b(India|Indian|New Delhi|Delhi|Mumbai|Modi|Lok Sabha|Rajya Sabha|ISRO|BCCI|Reserve Bank of India|"
                    r"Kerala|Tamil Nadu|Karnataka|Maharashtra|Gujarat|Bihar|Uttar Pradesh|West Bengal|Assam|Punjab|"
-                   r"Rajasthan|Jammu|Kashmir|Ladakh|Manipur|Odisha|Telangana|Andhra Pradesh|Kolkata|Chennai|Bengaluru|Hyderabad)\b")
+                   r"Rajasthan|Jammu|Kashmir|Ladakh|Manipur|Odisha|Telangana|Andhra Pradesh|Kolkata|Chennai|Bengaluru|Hyderabad|Gukesh|Kohli|Bumrah|Neeraj Chopra|Rupee|Sensex|Nifty)\b")
 
 
 def events_page(day):

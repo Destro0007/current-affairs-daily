@@ -334,6 +334,16 @@ def main():
             manifest[f"{SITE}{path}"] = hashlib.sha1(re.sub(r"last updated [^<]*IST|<div class=\"strip\">.*?</div></div>", "", text).encode() + also).hexdigest()[:16]
 
     dates = [dg["date"] for dg in digests]
+    # Thin days (news still being written up) get their quiz topped up to 10 from the two days before.
+    for n, dg in enumerate(digests):
+        seen = {q["q"] for q in dg["quiz"]}
+        for old in reversed(digests[max(0, n - 2):n]):
+            for q in old["quiz"]:
+                if len(dg["quiz"]) >= 10:
+                    break
+                if q["q"] not in seen:
+                    seen.add(q["q"])
+                    dg["quiz"].append(dict(q, ctx=f'{old["nice"]} · {q.get("ctx", "")}'.rstrip(" ·")))
     for n, dg in enumerate(digests):
         prev = dates[n - 1] if n else None
         nxt = dates[n + 1] if n + 1 < len(dates) else None

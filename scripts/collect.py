@@ -1,7 +1,8 @@
-"""Fetch new PIB releases and Wikipedia world news and merge them into data/items/YYYY-MM-DD.json.
+"""Fetch Wikipedia's daily current events and "<year> in India" events and merge them into data/items/YYYY-MM-DD.json.
 
 Usage: python scripts/collect.py [data_dir]
-Safe to run many times a day: known releases are skipped, Wikipedia days are refreshed.
+Safe to run many times a day: each run refreshes the recent days (editors keep improving them).
+The first run (fewer than 5 days saved) backfills about 30 days so the archive is not empty.
 """
 import datetime as dt
 import glob
@@ -10,7 +11,7 @@ import os
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from sources import IST, fetch_pib, fetch_wiki  # noqa: E402
+from sources import IST, fetch_current_events, fetch_india_year  # noqa: E402
 
 
 def load(path):
@@ -22,13 +23,14 @@ def load(path):
 
 
 def save(path, items):
-    items.sort(key=lambda i: (i["src"] != "PIB", i["id"]))
+    items.sort(key=lambda i: i["id"])
     with open(path, "w", encoding="utf-8") as fh:
         json.dump(items, fh, ensure_ascii=False, separators=(",", ":"))
         fh.write("\n")
 
 
 def merge(data_dir, new_items):
+    """Per day and per source (id prefix), fresh items replace the old ones."""
     by_day = {}
     for it in new_items:
         by_day.setdefault(it["date"], []).append(it)
@@ -36,13 +38,15 @@ def merge(data_dir, new_items):
     for day, fresh in by_day.items():
         path = os.path.join(data_dir, f"{day}.json")
         old = load(path)
-        wiki_fresh = [i for i in fresh if i["src"] == "Wikipedia"]
-        keep = [i for i in old if not (wiki_fresh and i["src"] == "Wikipedia")]
-        ids = {i["id"] for i in keep}
-        add = [i for i in fresh if i["id"] not in ids]
-        if add or (wiki_fresh and len(keep) != len(old)):
-            save(path, keep + add)
-            changed += len(add)
+        prefixes = {i["id"][:3] for i in fresh}
+        seen, merged = set(), []
+        for i in [i for i in old if i["id"][:3] not in prefixes] + fresh:
+            if i["id"] not in seen:
+                seen.add(i["id"])
+                merged.append(i)
+        if sorted(merged, key=lambda i: i["id"]) != sorted(old, key=lambda i: i["id"]):
+            changed += len({i["id"] for i in merged} - {i["id"] for i in old})
+            save(path, merged)
     return changed
 
 
@@ -50,14 +54,11 @@ def main():
     data_dir = sys.argv[1] if len(sys.argv) > 1 else "data/items"
     os.makedirs(data_dir, exist_ok=True)
     today = dt.datetime.now(IST).date()
-    recent = sorted(glob.glob(os.path.join(data_dir, "*.json")))[-4:]
-    seen = {i["id"] for p in recent for i in load(p)}
-    items = []
-    try:
-        items += fetch_pib(skip_ids=seen)
-    except Exception as e:
-        print(f"::warning::PIB fetch failed: {e}")
-    items += fetch_wiki([today - dt.timedelta(days=2), today - dt.timedelta(days=1), today])
+    backfill = len(glob.glob(os.path.join(data_dir, "*.json"))) < 5
+    span = 30 if backfill else 3
+    days = [today - dt.timedelta(days=k) for k in range(span, -1, -1)]
+    items = fetch_current_events(days)
+    items += fetch_india_year(today, today - dt.timedelta(days=45 if backfill else 12))
     n = merge(data_dir, items)
     print(f"Added {n} new items")
 

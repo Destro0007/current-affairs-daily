@@ -149,10 +149,11 @@ def page(path, title, desc, body, og_img=None, extra_head="", scripts=""):
 <nav><a href="/quiz/">Daily quiz</a><a href="/archive/">Archive</a><a href="/#latest">Today</a></nav></div></header>
 <div class="strip"><div class="wrap"><span>{NOW.strftime('%A, %-d %B %Y')}</span><span class="hide-s">Free daily PDF · No login</span></div></div>
 <main class="wrap">{body}</main>
-<footer><div class="wrap"><p><b>{h(NAME)}</b> summarises official Press Information Bureau (PIB) releases every few hours for {EXAMS}.
-Each story links to its source; read the original before you quote a figure. World news is adapted from
-<a href="https://en.wikipedia.org/wiki/Portal:Current_events">Wikipedia's Current events portal</a> under
-<a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>. Not affiliated with the Government of India.</p>
+<footer><div class="wrap"><p><b>{h(NAME)}</b> collects the day's India and world news every few hours for {EXAMS}.
+Story text is adapted from Wikipedia's <a href="https://en.wikipedia.org/wiki/Portal:Current_events">Current events portal</a> and
+<a href="https://en.wikipedia.org/wiki/{NOW.year}_in_India">{NOW.year} in India</a> by Wikipedia contributors, and is available under
+<a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>. Every story links to the original news report: check it before you quote a figure.
+Not affiliated with the Government of India or Wikipedia.</p>
 <p><a href="/">Home</a> · <a href="/archive/">All days</a> · <a href="/quiz/">Quiz</a> · <a href="/about/">About</a> · <a href="/sitemap.xml">Sitemap</a></p></div></footer>
 <script>{SHARE_JS}</script>{scripts}</body></html>"""
 
@@ -187,9 +188,7 @@ def pdf_name(dg):
 def card(it):
     c = CAT_COLOR.get(it["cat"], "#1d2b4f")
     pts = "".join(f"<li>{h(p)}</li>" for p in it.get("points", []))
-    if it["src"] == "PIB":
-        src = f'<a href="{h(it["url"])}" rel="noopener" target="_blank">Read full release on PIB ↗</a>'
-    else:
+    if True:
         src = (f'Source: <a href="{h(it["url"])}" rel="noopener nofollow" target="_blank">{h(it.get("via") or "news report")} ↗</a> · '
                f'via <a href="{h(it.get("wiki", ""))}" rel="noopener" target="_blank">Wikipedia</a>')
     org = it["org"] + (f" · {it['topic']}" if it.get("topic") else "")
@@ -207,7 +206,7 @@ def quiz_html(dg, heading=True):
         qs.append(f'<div class="qq" data-a="{q["a"]}">{ctx}<p>Q{n}. {h(q["q"])}</p>{opts}'
                   f'<div class="why">Answer: {"ABCD"[q["a"]]}. From: <a href="{h(q["src"])}" target="_blank" rel="noopener">{h(q["t"])}</a></div></div>')
     t = f"🎯 I scored {{s}} in the Current Affairs quiz for {dg['nice']}. Can you beat me? {SITE}/{dg['date']}/#quiz"
-    return (f'<section class="quiz" id="quiz">{"<h2>" + icon("quiz") + " Daily quiz: " + str(len(qs)) + " questions</h2>" if heading else ""}'
+    return (f'<section class="quiz" id="quiz">{"<h2>" + icon("quiz") + " Daily quiz: " + str(len(qs)) + (" question" if len(qs) == 1 else " questions") + "</h2>" if heading else ""}'
             f'<p class="note" style="color:#d9d3c7">Tap an option. Score shows at the end.</p>{"".join(qs)}'
             f'<div class="score" id="score" data-t="{h(t)}">Your score <b id="sc"></b><br>'
             f'<a class="btn wa" id="wa2" href="#" target="_blank" rel="noopener">{WHATSAPP} Challenge friends on WhatsApp</a></div></section>')
@@ -217,7 +216,7 @@ def day_page(dg, prev, nxt):
     d = dg["date"]
     live = d == TODAY
     note = (f"Updating through the day · last updated {NOW.strftime('%-I:%M %p')} IST" if live else
-            f"{dg['count']} stories checked · summarised from official releases")
+            f"{dg['count']} stories · every one cited to a news report")
     top = "".join(f'<li><a href="#s{n}">{h(i["title"])}</a></li>' for n, i in enumerate(dg["top5"]))
     secs = []
     n = 0
@@ -264,7 +263,7 @@ def home_page(digests):
     heads = "".join(card(i) for i in latest["top5"])
     body = (f'<section class="hero"><div><div class="kicker">Every morning · free · no login</div>'
             f'<h1>Today\'s current affairs, in one page and one PDF.</h1>'
-            f'<p>Short notes from official government releases for {EXAMS}. Top 5 stories, key numbers, a 10-question quiz, and a PDF you can save offline.</p>'
+            f'<p>Short, cited notes on India and world news for {EXAMS}. Top 5 stories, key numbers, a 10-question quiz, and a PDF you can save offline.</p>'
             f'<div class="btns"><a class="btn navy" href="/{latest["date"]}/">Read {h(latest["nice"])}</a>'
             f'<a class="btn" href="/quiz/">{icon("quiz")} Take quiz</a></div></div>{HERO}</section>'
             f'{ORNAMENT}<div id="latest" class="dayhead">{leaf(latest["date"])}<div><div class="kicker">Latest</div>'
@@ -274,7 +273,7 @@ def home_page(digests):
             + (f'{ORNAMENT}<h2>Previous days</h2><div class="week">{week}</div>' if recent else "")
             + f'<h2>Monthly compilations</h2><ul class="months">{mlinks}</ul>{tip()}')
     return page("/", f"Daily Current Affairs PDF {latest['nice']} – Free Quiz for UPSC, SSC, Banking | {NAME}",
-                f"Free daily current affairs PDF and quiz for {EXAMS}, summarised from official PIB releases. Updated every few hours.",
+                f"Free daily current affairs PDF and quiz for {EXAMS}, from cited news reports. Updated every few hours.",
                 body, og_img=f"{SITE}/{latest['date']}/og.png")
 
 
@@ -294,7 +293,7 @@ def month_page(month, days):
             f'<a class="btn wa" href="https://wa.me/?text={urllib.parse.quote(f"📚 Current Affairs {label} – monthly PDF for revision, free: {SITE}/month/{month}/")}" target="_blank" rel="noopener">{WHATSAPP} Share</a></div>'
             f'{offer("month" + month)}{"".join(rows)}{tip()}')
     return page(f"/month/{month}/", f"Current Affairs {label} PDF – Monthly Compilation | {NAME}",
-                f"Free monthly current affairs PDF for {label}: daily top stories from PIB for {EXAMS}.", body), fname
+                f"Free monthly current affairs PDF for {label}: daily top stories for {EXAMS}.", body), fname
 
 
 def write(path, text):
@@ -339,11 +338,11 @@ def main():
     emit("/", home_page(digests))
     latest = digests[-1]
     quiz_body = (f'<div class="dayhead">{leaf(latest["date"])}<div><div class="kicker">Daily quiz</div><h1>Current Affairs Quiz {h(latest["nice"])}</h1>'
-                 f'<div class="note">10 questions from today\'s official releases. New quiz every day.</div></div></div>'
+                 f'<div class="note">Questions from today\'s news. New quiz every day.</div></div></div>'
                  f'{quiz_html(latest)}<p><a class="btn navy" href="/{latest["date"]}/">Revise the notes for these questions →</a></p>'
                  f'<h2>Earlier quizzes</h2><ul>' + "".join(f'<li><a href="/{d}/#quiz">Quiz {h(nice_date(d))}</a></li>' for d in reversed(dates[-30:-1])) + "</ul>")
     emit("/quiz/", page("/quiz/", f"Daily Current Affairs Quiz {latest['nice']} – 10 MCQs | {NAME}",
-                        f"Free daily current affairs quiz {latest['nice']}: 10 MCQs for {EXAMS}, made from official releases.",
+                        f"Free daily current affairs quiz {latest['nice']}: 10 MCQs for {EXAMS}, made from the day's news.",
                         quiz_body, og_img=f"{SITE}/{latest['date']}/og.png", scripts=f"<script>{QUIZ_JS}</script>"))
     by_month = {}
     for dg in digests:
@@ -358,9 +357,9 @@ def main():
     emit("/archive/", page("/archive/", f"Current Affairs Archive – Every Day's PDF | {NAME}",
                            "Archive of daily current affairs notes, PDFs and quizzes.", f"<h1>Archive</h1>{arch}"))
     about = (f"<h1>About {h(NAME)}</h1><p>{h(NAME)} is a free, automatic daily current affairs digest for {EXAMS}. "
-             "A robot reads the Press Information Bureau's English national releases several times a day, picks the stories most "
-             "likely to be asked in exams, keeps the key sentences and numbers, and groups them by subject. World news comes from "
-             "Wikipedia's Current events portal. Every story links back to its source.</p><p>Summaries are automatic and may miss context: "
+             "A robot reads Wikipedia's Current events portal and the year-in-India article several times a day, picks the stories most "
+             "likely to be asked in exams, and groups them by subject. Wikipedia volunteers write each line with a citation to a "
+             "news report, and every story here links to that report.</p><p>Summaries are automatic and may miss context: "
              "always check the linked release before quoting a figure in an exam or interview.</p>")
     emit("/about/", page("/about/", f"About {NAME}", f"How {NAME} makes its free daily current affairs PDF.", about))
     emit("/404.html", page("/404.html", "Page not found", "Page not found",

@@ -105,7 +105,7 @@ CATEGORIES = [
                                       "university", "skill", "nep", "students", "hospital", "tb ", "nutrition", "women and child"]),
     ("agri", "Agriculture & Rural", ["agricultur", "farmer", "kisan", "rural", "fisheries", "animal husbandry", "dairy",
                                      "cooperation", "food", "crop", "msp", "panchayat", "consumer affairs"]),
-    ("infra", "Infrastructure & Transport", ["railway", "road", "highway", "shipping", "port", "civil aviation", "airport",
+    ("infra", "Infrastructure & Transport", ["railway", "road", "highway", "shipping", " port", "civil aviation", "airport",
                                              "housing", "urban", "metro", "smart cit", "logistics", "steel"]),
     ("sports", "Sports", ["sports", "youth affairs", "olympic", "championship", "medal", "khelo", "cricket", "athlete",
                           "tournament", "chess", "hockey", "badminton"]),

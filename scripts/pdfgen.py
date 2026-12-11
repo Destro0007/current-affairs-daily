@@ -9,7 +9,13 @@ INK, SAFF, NAVY, GREEN, SOFT = (34, 28, 21), (224, 102, 27), (29, 43, 79), (18, 
 NL = {"new_x": XPos.LMARGIN, "new_y": YPos.NEXT}
 
 
+GLYPH_FIX = str.maketrans({"৳": "Tk ", "₩": "KRW ", "₦": "NGN ", "₱": "PHP ", "₫": "VND ", "₭": "LAK ", "₮": "MNT "})
+
+
 class Doc(FPDF):
+    def normalize_text(self, text):
+        return super().normalize_text(text.translate(GLYPH_FIX))
+
     def __init__(self, site, label):
         super().__init__(format="A4")
         self.site, self.label = site, label
@@ -74,13 +80,18 @@ class Doc(FPDF):
         self.set_font("Serif", "B", 11)
         self.multi_cell(0, 5.4, (f"{n}. " if n else "") + it["title"], **NL)
         self.set_font("Sans", "", 9.5)
-        self.multi_cell(0, 4.9, it["summary"], **NL)
+        summary = it["summary"]
+        if not it["title"].endswith("…") and summary.startswith(it["title"]):
+            summary = summary[len(it["title"]):].strip()
+        if summary:
+            self.multi_cell(0, 4.9, summary, **NL)
         for p in it.get("points", []):
             self.set_x(18)
             self.multi_cell(0, 4.7, "•  " + p, **NL)
         self.set_text_color(*GREEN)
         self.set_font("Sans", "", 7.5)
-        src = f"Source: {it.get('via') or 'news report'} · text adapted from Wikipedia (CC BY-SA 4.0)"
+        src = (f"Source: {it.get('via') or 'news report'} · text adapted from Wikipedia (CC BY-SA 4.0)" if it.get("wiki")
+               else f"Source: {it.get('via')} press release")
         self.cell(0, 5, src + "  ↗", link=it["url"], **NL)
         self.set_draw_color(230, 218, 194)
         self.line(14, self.get_y() + 1, 196, self.get_y() + 1)

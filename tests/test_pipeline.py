@@ -60,6 +60,18 @@ class Pipeline(unittest.TestCase):
         ids = sorted(i["id"] for i in json.load(open(os.path.join(d, "2026-12-10.json"))))
         self.assertEqual(ids, ["wceCCC", "winBBB"])
 
+    def test_rss(self):
+        from sources import parse_rss
+        xml = ("<rss><channel><item><title>RBI announces Monetary Policy Statement</title>"
+               "<link>https://www.rbi.org.in/a</link><pubDate>Wed, 10 Dec 2026 20:30:00 +0000</pubDate>"
+               "<description>&lt;p&gt;The MPC decided to keep the repo rate unchanged at 5.25 per cent.&lt;/p&gt;</description></item>"
+               "<item><title>Old</title><link>https://www.rbi.org.in/b</link><pubDate>Mon, 01 Dec 2025 10:00:00 +0000</pubDate></item>"
+               "</channel></rss>")
+        items = parse_rss(xml, {"name": "RBI", "org": "Reserve Bank of India", "cat": "economy"}, dt.date(2026, 12, 1))
+        self.assertEqual(len(items), 1)
+        self.assertEqual(items[0]["date"], "2026-12-11")  # 8:30 PM UTC is next day in IST
+        self.assertIn("5.25 per cent", items[0]["summary"])
+
     def test_number_format(self):
         self.assertEqual(_fmt(2469000, "18,45,000"), "24,69,000")
         self.assertEqual(_fmt(12.4, "6.2"), "12.4")

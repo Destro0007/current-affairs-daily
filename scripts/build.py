@@ -188,12 +188,17 @@ def pdf_name(dg):
 def card(it):
     c = CAT_COLOR.get(it["cat"], "#1d2b4f")
     pts = "".join(f"<li>{h(p)}</li>" for p in it.get("points", []))
-    if True:
+    if it.get("wiki"):
         src = (f'Source: <a href="{h(it["url"])}" rel="noopener nofollow" target="_blank">{h(it.get("via") or "news report")} ↗</a> · '
-               f'via <a href="{h(it.get("wiki", ""))}" rel="noopener" target="_blank">Wikipedia</a>')
+               f'via <a href="{h(it["wiki"])}" rel="noopener" target="_blank">Wikipedia</a>')
+    else:
+        src = f'<a href="{h(it["url"])}" rel="noopener" target="_blank">Read the full release on {h(it.get("via") or "source")} ↗</a>'
+    summary = it["summary"]
+    if not it["title"].endswith("…") and summary.startswith(it["title"]):
+        summary = summary[len(it["title"]):].strip()
     org = it["org"] + (f" · {it['topic']}" if it.get("topic") else "")
     return (f'<article class="card" style="--c:{c}"><div class="org">{h(org)}</div><h3>{h(it["title"])}</h3>'
-            f'<p>{h(it["summary"])}</p>{f"<ul>{pts}</ul>" if pts else ""}<div class="src">{src}</div></article>')
+            f'{f"<p>{h(summary)}</p>" if summary else ""}{f"<ul>{pts}</ul>" if pts else ""}<div class="src">{src}</div></article>')
 
 
 def quiz_html(dg, heading=True):

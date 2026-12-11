@@ -206,7 +206,11 @@ def post_feed(digests):
         text = "\n".join([f"📰 Current Affairs · {dg['nice']}", ""] + [f"{n}. {i['title']}" for n, i in enumerate(dg["top5"], 1)]
                          + ["", "📄 Free PDF, all stories and a 10-question quiz:", url])
         polls = []
-        for q in dg["quiz"][:5]:
+        for q in dg["quiz"]:
+            if len(polls) >= 5:
+                break
+            if len(q["q"]) > 220 or sum(ch.isdigit() for ch in q["q"]) > 12 or "₹ crore" in q["q"].lower() or "amount in" in q["q"].lower():
+                continue  # tables of figures make poor polls
             opts = [str(o)[:100] for o in q["o"]]
             if 2 <= len(opts) <= 10 and len(set(opts)) == len(opts):
                 polls.append({"q": (q["q"] if len(q["q"]) <= 300 else q["q"][:297] + "…"), "options": opts, "correct": q["a"],

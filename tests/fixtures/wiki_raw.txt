@@ -1,0 +1,12 @@
+{{Current events|year=2026|month=12|day=10|content=
+<!-- All news items below this line -->
+'''Armed conflicts and attacks'''
+*[[Russian invasion of Ukraine]]
+**[[Russian strikes against Ukrainian infrastructure]]
+***Russia launches a large drone attack on [[Kyiv]], killing three people and damaging power lines across the city. ([https://www.reuters.com/x Reuters])
+'''Business and economy'''
+*The [[Reserve Bank of India]] keeps its benchmark [[repo rate]] unchanged at 5.25 per cent for the second straight meeting. ([https://www.bbc.com/y BBC News]) ([https://apnews.com/z AP])
+'''Sports'''
+*[[2026 Hockey World Cup]]
+**{{flagicon|IND}} India defeat {{flagicon|NED}} the Netherlands 3–2 in the semi-final to reach the final. ([https://espn.com/a ESPN])
+}}

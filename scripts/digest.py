@@ -38,6 +38,8 @@ def dedupe(items):
 def build_digest(day, items):
     items = dedupe([i for i in items if i.get("summary")])
     for i in items:
+        i["via"] = re.sub(r"^[\s(]+|[\s)]+$", "", (i.get("via") or "").replace("''", ""))
+    for i in items:
         i["score"] = importance(i) + (4 if i["org"].startswith("India") else 0)
     india = sorted([i for i in items if i["cat"] != "world"], key=lambda i: (-i["score"], i["id"]))
     world = sorted([i for i in items if i["cat"] == "world"], key=lambda i: (-i["score"], i["id"]))

@@ -140,8 +140,14 @@ NEG = ["greet", "condol", "wishes", "birth anniversary", "tribute", "pays homage
        "recruitment", "tender", "corrigendum"]
 
 
+WORLD_WEIGHT = {"Diplomacy": 5, "Economy": 5, "Science": 5, "Environment": 4, "Politics": 3, "Health": 3,
+                "Sports": 2, "Culture": 2, "Conflicts": 1, "Disasters": 0, "World": 1, "Law & Crime": -2}
+
+
 def importance(item):
     t = (item.get("title", "") + " ").lower()
+    if item.get("cat") == "world":
+        return WORLD_WEIGHT.get(item.get("org", ""), 1) + (2 if has_fact(item.get("summary", "")) else 0)
     s = sum(2 for w in POS if w in t) - sum(3 for w in NEG if w in t)
     if item.get("points"):
         s += 1 + len(item["points"])

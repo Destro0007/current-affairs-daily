@@ -60,5 +60,13 @@
     }
   ],
   "upiId": "gulzarahamed384-3@okicici",
-  "upiName": "Roz Current Affairs"
+  "upiName": "Roz Current Affairs",
+  "feeds": [
+    {
+      "name": "RBI",
+      "url": "https://www.rbi.org.in/pressreleases_rss.xml",
+      "org": "Reserve Bank of India",
+      "cat": "economy"
+    }
+  ]
 }

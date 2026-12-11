@@ -11,7 +11,9 @@ import os
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from sources import IST, fetch_current_events, fetch_india_year  # noqa: E402
+from sources import IST, fetch_current_events, fetch_feeds, fetch_india_year  # noqa: E402
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 
 def load(path):
@@ -59,6 +61,9 @@ def main():
     days = [today - dt.timedelta(days=k) for k in range(span, -1, -1)]
     items = fetch_current_events(days)
     items += fetch_india_year(today, today - dt.timedelta(days=45 if backfill else 12))
+    with open(os.path.join(ROOT, "config.json"), encoding="utf-8") as fh:
+        feeds = json.load(fh).get("feeds", [])
+    items += fetch_feeds(feeds, today - dt.timedelta(days=30 if backfill else 4))
     n = merge(data_dir, items)
     print(f"Added {n} new items")
 

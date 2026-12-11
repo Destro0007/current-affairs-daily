@@ -130,7 +130,12 @@ def parse_current_events(raw, day, purl):
     return items
 
 
+def clean_label(s):
+    return re.sub(r"^[\s(]+|[\s)]+$", "", (s or "").replace("''", "")).strip()
+
+
 def make_item(prefix, day, text, url, via, purl, org, topic, cat):
+    via = clean_label(via)
     sents = sentences(text)
     return {"id": prefix + short_id(day.isoformat(), text[:120]), "src": "Wikipedia", "date": day.isoformat(),
             "title": clip(sents[0] if sents else text, 170), "url": url, "via": via, "wiki": purl,
@@ -185,6 +190,44 @@ def parse_year_in_india(raw, year, purl, since):
             continue
         cat = categorize("", text)
         items.append(make_item("win", day, text, url or purl, via or "Wikipedia", purl, "India", "", cat))
+    return items
+
+
+# ---- official RSS feeds (listed in config.json "feeds") ----------------------------
+def parse_rss(xml_text, feed, since):
+    import email.utils
+    import xml.etree.ElementTree as ET
+    root = ET.fromstring(xml_text.encode("utf-8"))
+    items = []
+    for it in root.iter("item"):
+        title = strip_tags(it.findtext("title") or "")
+        link = (it.findtext("link") or "").strip()
+        if not title or not link.startswith("http"):
+            continue
+        try:
+            when = email.utils.parsedate_to_datetime(it.findtext("pubDate") or "").astimezone(IST).date()
+        except (TypeError, ValueError):
+            continue
+        if when < since:
+            continue
+        desc = strip_tags(it.findtext("description") or "")
+        summary = clip(desc if len(desc) > len(title) + 20 else title, 360)
+        items.append({"id": "rss" + short_id(link), "src": feed["name"], "date": when.isoformat(),
+                      "title": clip(title, 200), "url": link, "via": feed["name"], "org": feed.get("org", feed["name"]),
+                      "topic": "", "summary": summary, "points": [], "cat": feed.get("cat") or categorize("", title)})
+    return items
+
+
+def fetch_feeds(feeds, since, log=print):
+    items = []
+    for feed in feeds:
+        try:
+            found = parse_rss(get(feed["url"]), feed, since)
+        except Exception as e:
+            log(f"Feed {feed['name']}: {e}")
+            continue
+        log(f"Feed {feed['name']}: {len(found)} items since {since}")
+        items += found
     return items
 
 

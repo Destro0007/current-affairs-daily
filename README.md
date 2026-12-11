@@ -7,10 +7,11 @@ Live: https://daily-current-affairs-pdf.pages.dev
 
 ## How it works (fully automatic)
 
-1. `.github/workflows/collect.yml` runs every 3 hours. `scripts/collect.py` reads the
-   [PIB](https://pib.gov.in) English national press-release feed and Wikipedia's
-   [Current events portal](https://en.wikipedia.org/wiki/Portal:Current_events), keeps a short
-   extract (2 sentences + up to 3 key numbers) and the source link, and saves it in `data/items/YYYY-MM-DD.json`.
+1. `.github/workflows/collect.yml` runs every 3 hours. `scripts/collect.py` reads Wikipedia's
+   [Current events portal](https://en.wikipedia.org/wiki/Portal:Current_events) (one page per day) and the
+   [2026 in India](https://en.wikipedia.org/wiki/2026_in_India) article, keeps each cited line with its
+   news-report link, and saves it in `data/items/YYYY-MM-DD.json`. The first run backfills about 30 days.
+   (PIB answers automated requests with HTTP 403, so it is not used.)
 2. The deploy workflow (`deploy-current-affairs.yml` in `Destro0007/exam-photo-resizer`, which holds the
    Cloudflare token) checks out this repo a few times a day, collects again, runs `scripts/build.py`
    and uploads the site to Cloudflare Pages, then pings IndexNow (Bing/Yandex) with new pages.
@@ -25,8 +26,7 @@ Live: https://daily-current-affairs-pdf.pages.dev
 
 ## Sources and licences
 
-- PIB material may be reproduced with acknowledgement; every story links to its release.
-- Wikipedia text is CC BY-SA 4.0 and is credited on every page and PDF that uses it.
+- Story text is adapted from Wikipedia (CC BY-SA 4.0) and credited on every page and PDF; every story links to the cited news report.
 - Fonts: DejaVu (see `assets/fonts/LICENSE-DejaVu.txt`). Code: MIT.
 
 ## Local run

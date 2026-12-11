@@ -80,7 +80,7 @@ class Doc(FPDF):
             self.multi_cell(0, 4.7, "•  " + p, **NL)
         self.set_text_color(*GREEN)
         self.set_font("Sans", "", 7.5)
-        src = "Source: PIB" if it["src"] == "PIB" else f"Source: {it.get('via') or 'news report'} via Wikipedia (CC BY-SA 4.0)"
+        src = f"Source: {it.get('via') or 'news report'} · text adapted from Wikipedia (CC BY-SA 4.0)"
         self.cell(0, 5, src + "  ↗", link=it["url"], **NL)
         self.set_draw_color(230, 218, 194)
         self.line(14, self.get_y() + 1, 196, self.get_y() + 1)

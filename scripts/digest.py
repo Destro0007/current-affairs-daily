@@ -3,7 +3,7 @@ import datetime as dt
 import random
 import re
 
-from textutil import CAT_LABEL, CAT_ORDER, clip, importance
+from textutil import CAT_LABEL, CAT_ORDER, clip, importance, sentences
 
 TOP_N = 30
 WORLD_N = 8
@@ -20,26 +20,38 @@ def slug_date(iso):
     return f"{d.day}-{d.strftime('%B-%Y').lower()}"
 
 
+def _words(t):
+    return set(re.findall(r"[a-z0-9]{3,}", t.lower()))
+
+
+def dedupe(items):
+    """Drop a story already told by another source (same day, mostly the same words)."""
+    out = []
+    for it in sorted(items, key=lambda i: (i["id"][:3] != "win", i["id"])):
+        w = _words(it["summary"])
+        if any(len(w & _words(o["summary"])) / max(1, min(len(w), len(_words(o["summary"])))) > 0.6 for o in out):
+            continue
+        out.append(it)
+    return out
+
+
 def build_digest(day, items):
-    pib = [i for i in items if i["src"] == "PIB" and i.get("summary")]
-    for i in pib:
-        i["score"] = importance(i)
-    pib.sort(key=lambda i: (-i["score"], i["id"]))
-    top, rest = pib[:TOP_N], pib[TOP_N:]
-    world = [i for i in items if i["src"] == "Wikipedia"]
-    world.sort(key=lambda i: (not INDIA_WORDS.search(i["summary"]), -len(i["summary"]) // 120, i["id"]))
-    world = world[:WORLD_N]
+    items = dedupe([i for i in items if i.get("summary")])
+    for i in items:
+        i["score"] = importance(i) + (4 if i["org"].startswith("India") else 0)
+    india = sorted([i for i in items if i["cat"] != "world"], key=lambda i: (-i["score"], i["id"]))
+    world = sorted([i for i in items if i["cat"] == "world"], key=lambda i: (-i["score"], i["id"]))
+    top, rest = india[:TOP_N], india[TOP_N:]
+    world, rest = world[:WORLD_N], rest + world[WORLD_N:]
     sections = []
     for cat in CAT_ORDER:
-        group = [i for i in top if i["cat"] == cat]
-        if cat == "world":
-            group = world
+        group = world if cat == "world" else [i for i in top if i["cat"] == cat]
         if group:
             sections.append({"key": cat, "label": CAT_LABEL[cat], "items": group})
-    headlines = (top[:5] or world[:5])
+    headlines = (top + world)[:5]
     return {"date": day, "nice": nice_date(day), "slug": slug_date(day), "sections": sections,
-            "top5": headlines, "more": rest, "world": world, "count": len(pib) + len(world),
-            "quiz": make_quiz(day, top, world)}
+            "top5": headlines, "more": rest, "world": world, "count": len(items),
+            "quiz": make_quiz(day, top + world)}
 
 
 # ---- quiz -------------------------------------------------------------------
@@ -68,7 +80,7 @@ def _fmt(value, like):
 
 
 def number_question(item, rng):
-    for sent in item.get("points", []):
+    for sent in item.get("points", []) + sentences(item["summary"]):
         if len(sent) < 60 or len(sent) > 240:
             continue
         cands = []
@@ -83,6 +95,8 @@ def number_question(item, rng):
                 continue
             if v < 3 and not m.group(3):
                 continue
+            if sent[m.end():m.end() + 1] in "–-/:" and m.end() < len(sent) or sent[max(0, m.start() - 1):m.start()] in ("–", "-", "/", ":"):
+                continue  # scores, ranges and times make ambiguous blanks
             cands.append((m, v))
         if not cands:
             continue
@@ -102,40 +116,48 @@ def number_question(item, rng):
             continue
         answer = unit_pre + m.group(2) + unit_post
         stem = sent[:m.start()] + "_____" + sent[m.end():]
-        return {"q": f"Fill in the blank: {stem}", "ctx": clip(item["title"], 140), "a": answer, "wrong": opts, "src": item["url"], "t": item["title"]}
+        return {"q": f"Fill in the blank: {stem}", "ctx": item.get("topic") or item["org"], "a": answer, "wrong": opts, "src": item["url"], "t": item["title"]}
     return None
 
 
-def ministry_question(item, orgs, rng):
-    org = item["org"]
-    others = [o for o in orgs if o != org]
-    if len(others) < 3 or org in ("Government of India", ""):
-        return None
-    wrong = rng.sample(others, 3)
-    return {"q": f"Which ministry or body issued this news: “{clip(item['title'], 150)}”?", "a": org, "wrong": wrong,
-            "src": item["url"], "t": item["title"]}
+COUNTRIES = ["India", "Pakistan", "China", "Bangladesh", "Nepal", "Sri Lanka", "Bhutan", "Myanmar", "Maldives",
+             "Afghanistan", "Japan", "South Korea", "North Korea", "Indonesia", "Malaysia", "Singapore", "Thailand",
+             "Vietnam", "Philippines", "Australia", "New Zealand", "Iran", "Iraq", "Israel", "Saudi Arabia",
+             "United Arab Emirates", "Qatar", "Turkey", "Egypt", "Nigeria", "Kenya", "South Africa", "Ethiopia",
+             "Sudan", "Russia", "Ukraine", "Germany", "France", "Italy", "Spain", "Poland", "United Kingdom",
+             "Netherlands", "Sweden", "Norway", "United States", "Canada", "Mexico", "Brazil", "Argentina",
+             "Chile", "Colombia", "Venezuela", "Peru", "Syria", "Lebanon", "Yemen", "Taiwan", "Bolivia", "Ecuador"]
+COUNTRY_RE = re.compile(r"\b(" + "|".join(sorted(map(re.escape, COUNTRIES), key=len, reverse=True)) + r")\b")
 
 
-def make_quiz(day, top, world):
-    rng = random.Random(day)
-    qs = []
-    for it in top:
-        q = number_question(it, rng)
-        if q:
-            qs.append(q)
-        if len(qs) == 6:
-            break
-    orgs = sorted({i["org"] for i in top if i["org"] not in ("Government of India", "")})
-    used = {q["t"] for q in qs}
-    for it in top:
-        if len(qs) >= 10:
-            break
-        if it["title"] in used:
+def country_question(item, rng):
+    for sent in sentences(item["summary"]):
+        if not 50 <= len(sent) <= 230:
             continue
-        q = ministry_question(it, orgs, rng)
-        if q:
-            qs.append(q)
-            used.add(it["title"])
+        found = COUNTRY_RE.findall(sent)
+        if len(set(found)) != 1:
+            continue  # one country only, so the blank has a single answer
+        answer = found[0]
+        wrong = rng.sample([c for c in COUNTRIES if c != answer and c not in sent], 3)
+        stem = COUNTRY_RE.sub("_____", sent)
+        return {"q": f"Fill in the blank: {stem}", "ctx": item.get("topic") or item["org"], "a": answer,
+                "wrong": wrong, "src": item["url"], "t": item["title"]}
+    return None
+
+
+def make_quiz(day, pool):
+    rng = random.Random(day)
+    qs, used = [], set()
+    for maker in (number_question, country_question):
+        for it in pool:
+            if len(qs) >= (6 if maker is number_question else 10):
+                break
+            if it["id"] in used:
+                continue
+            q = maker(it, rng)
+            if q:
+                qs.append(q)
+                used.add(it["id"])
     out = []
     for q in qs[:10]:
         options = q["wrong"] + [q["a"]]

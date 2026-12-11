@@ -1,0 +1,13 @@
+'''2026 in India''' details events.
+== Incumbents ==
+* [[President of India]] – [[Droupadi Murmu]]
+== Events ==
+=== October ===
+* 30 October – Old event that should be skipped by the since filter, long enough text here.<ref>{{cite web |url=https://example.com/old |title=Old |website=Old News}}</ref>
+=== December ===
+* 9 December – The [[Indian Space Research Organisation]] launches the {{nowrap|EOS-10}} satellite from [[Sriharikota]], placing it in a 529 km orbit.<ref>{{cite news |title=ISRO launches |url=https://www.thehindu.com/sci |work=[[The Hindu]] |date=9 December 2026}}</ref>
+* 10 December
+** The [[Union Cabinet]] approves an outlay of {{INRConvert|12500|c}} for the PM-Surya Ghar scheme till 2029.<ref name="a">{{cite web |url=https://indianexpress.com/x |publisher=Indian Express}}</ref>
+** [[India national hockey team|India]] defeat the [[Netherlands]] 3–2 to reach the Hockey World Cup final in [[Bhubaneswar]].<ref>[https://espn.in/h ESPN]</ref>
+== Deaths ==
+* 10 December – Someone notable dies, this is not in the events list and must be skipped.

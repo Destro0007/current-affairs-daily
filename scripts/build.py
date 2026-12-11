@@ -29,6 +29,20 @@ NOW = dt.datetime.now(IST)
 TODAY = NOW.date().isoformat()
 EXAMS = "UPSC, SSC, Banking, Railways, State PSC & Defence exams"
 
+# Sister sites (all free, same owner): shown in the footer so visitors find the others.
+NETWORK = [
+    ("🏦", "IFSC code finder", "https://destro0007.github.io/ifsc-code-finder/"),
+    ("📸", "Exam photo & signature resizer", "https://exam-photo-resizer.pages.dev/"),
+    ("📈", "Mutual fund NAV today", "https://mf-nav-today.pages.dev/"),
+    ("🧾", "UPI QR poster maker", "https://upi-qr-maker.pages.dev/"),
+    ("📰", "Daily current affairs PDF", "https://daily-current-affairs-pdf.pages.dev/"),
+    ("🌫️", "India AQI today", "https://india-aqi-today.pages.dev/"),
+]
+
+
+def network_links():
+    return " · ".join(f'<a href="{u}" rel="noopener">{e} {h(n)}</a>' for e, n, u in NETWORK if not u.startswith(SITE))
+
 
 def h(s):
     return E(str(s), quote=True)
@@ -154,7 +168,8 @@ Story text is adapted from Wikipedia's <a href="https://en.wikipedia.org/wiki/Po
 <a href="https://en.wikipedia.org/wiki/{NOW.year}_in_India">{NOW.year} in India</a> by Wikipedia contributors, and is available under
 <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>. Every story links to the original news report: check it before you quote a figure.
 Not affiliated with the Government of India or Wikipedia.</p>
-<p><a href="/">Home</a> · <a href="/archive/">All days</a> · <a href="/quiz/">Quiz</a> · <a href="/about/">About</a> · <a href="/sitemap.xml">Sitemap</a></p></div></footer>
+<p><a href="/">Home</a> · <a href="/archive/">All days</a> · <a href="/quiz/">Quiz</a> · <a href="/about/">About</a> · <a href="/sitemap.xml">Sitemap</a></p>
+<p class="sister"><b>More free tools:</b> {network_links()}</p></div></footer>
 <script>{SHARE_JS}</script>{scripts}</body></html>"""
 
 
@@ -179,6 +194,26 @@ def share_buttons(dg):
             f'<a class="btn wa" href="https://wa.me/?text={urllib.parse.quote(text)}" target="_blank" rel="noopener">{WHATSAPP} WhatsApp</a>'
             f'<a class="btn tg" href="https://t.me/share/url?url={urllib.parse.quote(url)}&amp;text={urllib.parse.quote(text)}" target="_blank" rel="noopener">{TELEGRAM} Telegram</a>'
             f'<button class="btn" data-share="{h(text)}">{icon("share")} Share</button></div>')
+
+
+def post_feed(digests):
+    """post.json: ready-made posts for the Telegram channel robot (one per finished day, newest last)."""
+    posts = []
+    for dg in digests[-3:]:
+        if dg["date"] >= TODAY:
+            continue  # the day is still being written up
+        url = f"{SITE}/{dg['date']}/"
+        text = "\n".join([f"📰 Current Affairs · {dg['nice']}", ""] + [f"{n}. {i['title']}" for n, i in enumerate(dg["top5"], 1)]
+                         + ["", "📄 Free PDF, all stories and a 10-question quiz:", url])
+        polls = []
+        for q in dg["quiz"][:5]:
+            opts = [str(o)[:100] for o in q["o"]]
+            if 2 <= len(opts) <= 10 and len(set(opts)) == len(opts):
+                polls.append({"q": (q["q"] if len(q["q"]) <= 300 else q["q"][:297] + "…"), "options": opts, "correct": q["a"],
+                              "explanation": (q.get("ctx") or "")[:200]})
+        posts.append({"id": f"ca-{dg['date']}", "date": dg["date"], "photo": f"{url}og.png", "text": text[:1024],
+                      "button": {"text": "📄 PDF + full quiz", "url": url}, "polls": polls})
+    return {"site": SITE, "posts": posts}
 
 
 def pdf_name(dg):
@@ -386,6 +421,7 @@ def main():
         segno.make(upi_link(), error="m").save(os.path.join(out, "upi.svg"), scale=4, border=2)
     if KEY:
         write(os.path.join(out, f"{KEY}.txt"), KEY)
+    write(os.path.join(out, "post.json"), json.dumps(post_feed(digests), ensure_ascii=False, indent=1))
     urls = [u for u in manifest if not u.endswith("404.html")]
     lastmod = {f"{SITE}/{d}/": d for d in dates}
     sm = "".join(f"<url><loc>{E(u)}</loc><lastmod>{lastmod.get(u, TODAY)}</lastmod></url>" for u in sorted(urls))

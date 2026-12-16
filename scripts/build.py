@@ -169,7 +169,7 @@ Story text is adapted from Wikipedia's <a href="https://en.wikipedia.org/wiki/Po
 <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>. Every story links to the original news report: check it before you quote a figure.
 Not affiliated with the Government of India or Wikipedia.</p>
 <p><a href="/">Home</a> · <a href="/archive/">All days</a> · <a href="/quiz/">Quiz</a> · <a href="/about/">About</a> · <a href="/sitemap.xml">Sitemap</a></p>
-<p class="sister"><b>More free tools:</b> {network_links()}</p></div></footer>
+<p class="sister"><b>📘 Exam &amp; job kits:</b> <a href=https://topmate.io/gulzar_ahmed14 rel=noopener>2027 exam planner, fresher resume kit, 90 AI prompts (from ₹49)</a><br><b>More free tools:</b> {network_links()}</p></div></footer>
 <script>{SHARE_JS}</script>{scripts}</body></html>"""
 
 
@@ -204,7 +204,8 @@ def post_feed(digests):
             continue  # the day is still being written up
         url = f"{SITE}/{dg['date']}/"
         text = "\n".join([f"📰 Current Affairs · {dg['nice']}", ""] + [f"{n}. {i['title']}" for n, i in enumerate(dg["top5"], 1)]
-                         + ["", "📄 Free PDF, all stories and a 10-question quiz:", url])
+                         + ["", "📄 Free PDF, all stories and a 10-question quiz:", url,
+                            "", "📘 2027 exam calendar & planner (every UPSC/SSC date), ₹49:", "https://topmate.io/gulzar_ahmed14"])
         polls = []
         for q in dg["quiz"]:
             if len(polls) >= 5:
